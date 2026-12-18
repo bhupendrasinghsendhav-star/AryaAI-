@@ -166,6 +166,7 @@ class AryaChatViewModel(app: Application) : AndroidViewModel(app) {
                     )
                     candidate.initialize()
                     initialized = true
+                    engine = candidate
                     val newConversation = candidate.createConversation(
                         ConversationConfig(
                             systemInstruction = Contents.of(
@@ -173,7 +174,6 @@ class AryaChatViewModel(app: Application) : AndroidViewModel(app) {
                             )
                         )
                     )
-                    engine = candidate
                     conversation = newConversation
                     _state.update {
                         it.copy(

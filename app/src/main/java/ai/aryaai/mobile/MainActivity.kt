@@ -99,7 +99,26 @@ private fun AryaChatScreen(model: AryaChatViewModel = viewModel()) {
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(AiTask.CHAT, AiTask.REASONING, AiTask.CODING).forEach { task ->
+                    FilterChip(
+                        selected = state.selectedTask == task,
+                        onClick = { model.selectTask(task) },
+                        label = { Text(when (task) {
+                            AiTask.CHAT -> "Chat"
+                            AiTask.REASONING -> "Reasoning"
+                            AiTask.CODING -> "Coding"
+                            else -> task.name
+                        }) }
+                    )
+                }
+            }
+            Text("Image और Voice के अलग models अगले चरण में जोड़े जाएँगे।", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (state.messages.isEmpty()) {
                     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {

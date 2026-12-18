@@ -1,8 +1,9 @@
 package ai.aryaai.mobile
 
 /**
- * Capability requested by the user. Routing selects one suitable model profile;
- * it must not load every model at app startup.
+ * The router picks one profile for the current task. Profiles are not loaded
+ * together. Chat/reasoning/coding initially share the starter general model;
+ * dedicated specialist models can be added after compatibility verification.
  */
 enum class AiTask {
     CHAT, REASONING, CODING, IMAGE, VOICE
@@ -13,40 +14,37 @@ data class ModelProfile(
     val displayName: String,
     val tasks: Set<AiTask>,
     val downloadBytes: Long,
-    val minimumRamBytes: Long,
-    val sha256: String?,
     val licenceName: String,
-    val licenceUrl: String?,
-    val downloadUrl: String?,
+    val licenceUrl: String,
+    val modelCardUrl: String,
     val runtimeId: String
 )
 
-sealed interface ModelAvailability {
-    data object NotInstalled : ModelAvailability
-    data object Installed : ModelAvailability
-    data class Downloading(val bytesDownloaded: Long, val totalBytes: Long) : ModelAvailability
-    data class Failed(val reason: String) : ModelAvailability
+object ModelCatalogue {
+    val starter = ModelProfile(
+        id = "qwen3-0.6b-dynamic-int4",
+        displayName = "Qwen3 0.6B • Dynamic INT4",
+        tasks = setOf(AiTask.CHAT, AiTask.REASONING, AiTask.CODING),
+        downloadBytes = 329L * 1024L * 1024L,
+        licenceName = "Apache-2.0",
+        licenceUrl = "https://huggingface.co/Qwen/Qwen3-0.6B/blob/main/LICENSE",
+        modelCardUrl = "https://huggingface.co/litert-community/Qwen3-0.6B",
+        runtimeId = "litert-lm"
+    )
 }
 
-/** The router returns a profile only; loading and downloading are separate user-approved steps. */
 interface ModelRouter {
     fun choose(task: AiTask, availableProfiles: List<ModelProfile>): ModelProfile?
 }
 
-/** Runtime implementation will wrap the chosen Android inference backend. */
-interface LocalInferenceRuntime {
-    suspend fun load(profile: ModelProfile, modelFilePath: String)
-    suspend fun generate(prompt: String): String
-    suspend fun unload()
+class DefaultModelRouter : ModelRouter {
+    override fun choose(task: AiTask, availableProfiles: List<ModelProfile>): ModelProfile? =
+        availableProfiles.firstOrNull { task in it.tasks }
 }
 
-/**
- * Model storage/lifecycle contract. Implementations must request consent in the UI
- * before download and must release native runtime memory when switching profiles.
- */
+/** Future model-store API. Downloads must require an explicit user action. */
 interface ModelManager {
-    suspend fun availability(profile: ModelProfile): ModelAvailability
-    suspend fun download(profile: ModelProfile, userApproved: Boolean)
+    suspend fun importModel(sourceUri: String): String
     suspend fun load(profile: ModelProfile)
     suspend fun unloadActiveModel()
     suspend fun deleteDownloadedModel(profile: ModelProfile)

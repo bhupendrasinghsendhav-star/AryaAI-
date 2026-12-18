@@ -1,22 +1,26 @@
 # AryaAI architecture
 
-## Small app, specialist models on demand
+## On-demand specialist model design
 - Native Android UI: Kotlin + Jetpack Compose.
-- Task router: classify the user's requested capability (chat, reasoning, coding, image, voice) and select one suitable model profile.
-- Model manager: inspect installed models, check free storage, ask for explicit consent before downloading, verify checksums, keep model files in app-private storage, and load only the selected model.
-- Runtime boundary: inference is behind interfaces so the runtime can be changed without rewriting the UI.
-- Memory policy: keep at most one large local model loaded at a time initially; release the runtime and its native resources when switching tasks or when the model is no longer needed. Do not delete the user's downloaded model file just because it was unloaded from RAM.
-- Model catalogue: store metadata (size, licence, supported task, minimum RAM, checksum, runtime compatibility). Never invent a model URL or mark an unverified model as ready.
+- Task router: choose one model profile for the requested capability. Do not load every model at startup.
+- Model manager: import compatible model files into app-private storage, check free storage, calculate a SHA-256 fingerprint, select a model and delete it on user request.
+- Runtime: Google LiteRT-LM Kotlin API. Engine initialization happens off the UI thread.
+- Lifecycle: one Engine/Conversation owner on a single-thread executor. Unload closes Conversation and Engine, freeing runtime resources; model files remain on disk.
+- Cloud adapter: future optional self-hosted GPU endpoint, disabled until endpoint, authentication, privacy and budget are explicitly approved.
+
+## Starter text model
+- Model: Qwen3 0.6B Dynamic INT4 from LiteRT Community.
+- Model card: https://huggingface.co/litert-community/Qwen3-0.6B
+- Approximate file size: 329 MB.
+- Licence: Apache-2.0.
+- Text-only starter profile; initially used for chat and general reasoning/coding prompts, not marketed as a specialist coding model.
+- The model is not bundled in the APK. User downloads it from the model card and imports the `.litertlm` file.
 
 ## Storage versus RAM
-Downloaded model weights can stay on disk for future use. Only the active model should occupy inference RAM. When the user switches from coding to chat, unload the coding runtime before loading the chat model. If the device cannot safely run the model, explain why and offer a smaller compatible option.
+Downloaded/imported weights can stay on disk. Only the selected model is loaded into inference RAM. Switching models requires unloading the active runtime first. File size is not the same as runtime RAM; actual memory use depends on device, backend and context length.
 
-## Safety and consent
-- Show download size, required free storage, licence, and network use before download.
-- Require an explicit user action to download; support cancel, retry, and delete.
-- Verify the downloaded file against a trusted checksum before loading.
-- Do not silently switch to paid cloud inference.
-- Optional GPU-cloud adapter remains disabled until endpoint, authentication, privacy and budget are explicitly approved.
-
-## Current status
-The repository contains architecture contracts and an initial Android UI shell. It does not yet ship a working local inference runtime, verified model catalogue, model download implementation, or actual specialist model weights. Those require runtime selection and Android device testing.
+## Current limitations
+- Model import is local-file based; in-app resumable download and trusted remote checksum verification are not implemented yet.
+- The starter runtime currently uses CPU for broad compatibility. GPU backend should be enabled only after device-specific validation.
+- Image generation, voice input/output and dedicated coding/reasoning models are future model profiles, not completed features.
+- CI and real-device testing are required before release.

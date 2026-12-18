@@ -32,6 +32,7 @@ data class AryaUiState(
     val models: List<LocalModelFile> = emptyList(),
     val selectedModelName: String? = null,
     val loadedModelName: String? = null,
+    val selectedTask: AiTask = AiTask.CHAT,
     val loading: Boolean = false,
     val importing: Boolean = false,
     val busy: Boolean = false,
@@ -69,6 +70,15 @@ class AryaChatViewModel(app: Application) : AndroidViewModel(app) {
                 else "Model फोन में सुरक्षित है; अभी RAM में load नहीं है।"
             )
         }
+    }
+
+    fun selectTask(task: AiTask) {
+        val routed = DefaultModelRouter().choose(task, listOf(ModelCatalogue.starter))
+        if (routed == null) {
+            _state.update { it.copy(error = "इस task का on-device specialist model अभी उपलब्ध नहीं है।") }
+            return
+        }
+        _state.update { it.copy(selectedTask = task, error = null) }
     }
 
     fun selectModel(name: String) {
@@ -212,7 +222,14 @@ class AryaChatViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(busy = true, error = null, messages = it.messages + ChatMessage(prompt, ""))
                 }
                 try {
-                    activeConversation.sendMessageAsync(prompt).collect { chunk ->
+                    val taskInstruction = when (_state.value.selectedTask) {
+                        AiTask.CHAT -> "Answer helpfully and naturally in the user's language."
+                        AiTask.REASONING -> "Work through the problem carefully and provide a clear, accurate answer."
+                        AiTask.CODING -> "Act as a coding helper. Provide correct, readable code and a brief explanation."
+                        AiTask.IMAGE -> "Image generation is not available in this starter build."
+                        AiTask.VOICE -> "Voice features are not available in this starter build."
+                    }
+                    activeConversation.sendMessageAsync("$taskInstruction\n\n$prompt").collect { chunk ->
                         val piece = chunk.toString()
                         _state.update { current ->
                             val updated = current.messages.toMutableList()

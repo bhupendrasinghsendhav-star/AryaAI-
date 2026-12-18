@@ -84,7 +84,7 @@ class AryaChatViewModel(app: Application) : AndroidViewModel(app) {
     fun importModel(uri: Uri) {
         scope.launch {
             mutex.withLock {
-                _state.update { it.copy(importing = true, error = null, status = "Model import हो रहा है…") }
+                _state.update { it.copy(importing = true, loadedModelName = null, error = null, status = "Model import हो रहा है…") }
                 try {
                     releaseEngine()
                     val app = getApplication<Application>()

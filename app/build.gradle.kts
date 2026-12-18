@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "ai.aryaai.mobile"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "ai.aryaai.mobile"
         minSdk = 26

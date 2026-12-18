@@ -2,16 +2,19 @@
 
 A standalone, native-first Android AI assistant. This repository is separate from Krishakputra Hisab.
 
-## Product direction: on-demand specialist models
-AryaAI will use a small app shell and a model manager instead of bundling many large AI models into the APK. A task router selects the smallest suitable specialist model for the requested task (chat, reasoning, coding, image, or voice). Only the selected model is loaded into RAM; it is unloaded when no longer needed so the phone can reclaim memory.
+## Current Android implementation
+- Kotlin + Jetpack Compose native Android application.
+- Google LiteRT-LM runtime integrated for local text generation.
+- Model files stay outside the APK in app-private storage.
+- Import a compatible `.litertlm` model from device storage; load only the selected model into RAM.
+- Unload releases the runtime while keeping the model file on disk.
+- Chat runs locally after the model is loaded; no cloud account or paid GPU is required.
 
-Model weights may remain stored on the phone after download, but they are not all loaded into RAM. Models are downloaded only after the user sees the model size, licence, and storage requirement and approves. The app must not silently download large models.
+## Starter model
+The suggested first model is Qwen3 0.6B Dynamic INT4 from LiteRT Community. Its model card lists an approximate 329 MB file and Apache-2.0 licensing. The model must be downloaded separately and imported by the user. Model memory requirements vary by device and can be substantially larger than the file size.
 
-## Current implementation
-The repository contains an initial Kotlin/Jetpack Compose Android shell and model-loading architecture interfaces. **Real model inference and model downloads are not implemented yet.** A compatible Android runtime, verified model files, checksums, licences, and real-device tests are still required.
-
-## Future GPU option
-A self-hosted GPU endpoint may later be added behind the same task-routing interface. It stays disabled until endpoint, authentication, privacy, and budget are explicitly approved. No paid GPU resources are provisioned by default.
+## Honest status
+The app code now contains a real LiteRT-LM inference integration, model import, load/unload and local chat flow. It still needs a successful CI/Android build and testing on the target phone with the actual model file before it can be called device-verified. Dedicated image, audio/voice and coding-specialist models are not included yet; the task router is designed to add them one at a time.
 
 ## Project boundary
 This is a separate AryaAI project. Do not connect it to Krishakputra Hisab's repository, Vercel project, Supabase project, or Android package.
